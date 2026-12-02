@@ -66,7 +66,7 @@ class AuctionController extends Controller
         }
 
         $listings = \App\Models\Listing::query()
-            ->excludeProperties()
+            ->excludeExternalFrontends()
             ->where('listing_type', 'live_auction')
             ->whereIn('id', $ids->all())
             ->with($this->listingUserRelations())
@@ -362,12 +362,12 @@ class AuctionController extends Controller
             ->values();
 
         $featured = \App\Models\Listing::where('featured_name', 'home_featured')
-            ->excludeProperties()
+            ->excludeExternalFrontends()
             ->whereIn("status", $this->browseStatuses())
             ->with($this->listingUserRelations())
             ->withMax('bids', 'bid_amount')
             ->latest()
-            ->take(3)
+            ->take(12)
             ->get()
             ->map(fn (\App\Models\Listing $listing) => $this->serializeHomeListingCard($listing))
             ->values();
@@ -410,13 +410,14 @@ class AuctionController extends Controller
         }
 
         $eligible = [];
+        $excludedRootIds = array_values(array_unique(array_merge(
+            \App\Models\Listing::shouldHideListingsFromMainSite() ? \App\Models\Listing::propertyCategoryIds() : [],
+            \App\Models\Listing::shouldHideRenovationListingsFromMainSite() ? \App\Models\Listing::renovationCategoryIds() : []
+        )));
 
         foreach ($roots as $root) {
-            // Keep Properties in nav/sell; do not surface a property product section on main home.
-            if (
-                \App\Models\Listing::shouldHideListingsFromMainSite()
-                && (int) $root->id === (int) config('property.root_category_id', 222)
-            ) {
+            // Keep Properties / Renovation / Builder in nav/sell; do not surface their product sections on main home.
+            if (in_array((int) $root->id, $excludedRootIds, true)) {
                 continue;
             }
 
@@ -426,7 +427,7 @@ class AuctionController extends Controller
             }
 
             $count = \App\Models\Listing::query()
-                ->excludeProperties()
+                ->excludeExternalFrontends()
                 ->whereIn('status', $statuses)
                 ->where('listing_type', '!=', 'live_auction')
                 ->where(function ($query) use ($treeIds) {
@@ -462,7 +463,7 @@ class AuctionController extends Controller
             $treeIds = $item['tree_ids'];
 
             $products = \App\Models\Listing::query()
-                ->excludeProperties()
+                ->excludeExternalFrontends()
                 ->whereIn('status', $statuses)
                 ->where('listing_type', '!=', 'live_auction')
                 ->where(function ($query) use ($treeIds) {
@@ -473,7 +474,7 @@ class AuctionController extends Controller
                 ->with($this->listingUserRelations())
                 ->withMax('bids', 'bid_amount')
                 ->latest()
-                ->take(3)
+                ->take(12)
                 ->get()
                 ->map(fn (\App\Models\Listing $listing) => $this->serializeHomeListingCard($listing))
                 ->values();
@@ -729,7 +730,7 @@ class AuctionController extends Controller
         $maxPrice = isset($priceRange[1]) ? (float) $priceRange[1] : 300000;
 
         // Start the query
-        $query = \App\Models\Listing::where('status', 'active')->excludeProperties();
+        $query = \App\Models\Listing::where('status', 'active')->excludeExternalFrontends();
 
         // Apply filters if they exist
         if (!empty($categoryId)) {
@@ -848,12 +849,16 @@ class AuctionController extends Controller
             return redirect()->away($listing->propertyFrontendUrl());
         }
 
+        if ($listing->isRenovationListing() && \App\Models\Listing::shouldHideRenovationListingsFromMainSite()) {
+            return redirect()->away($listing->renovationFrontendUrl());
+        }
+
         // 2. Increment view count
         $listing->increment('views');
 
         // 3. Fetch Related Items (Same Category, excluding current)
         $related = \App\Models\Listing::where('category_id', $listing->category_id)
-            ->excludeProperties()
+            ->excludeExternalFrontends()
             ->where('id', '!=', $listing->id)
             ->where('status', 'active')
             ->with(array_merge($this->listingUserRelations(), ['category']))
@@ -1035,7 +1040,7 @@ class AuctionController extends Controller
 
     public function get_products()
     {
-        $product = \App\Models\Listing::whereIn('status', $this->browseStatuses())->excludeProperties()->withMax('bids', 'bid_amount')->latest()->get()->take(9);
+        $product = \App\Models\Listing::whereIn('status', $this->browseStatuses())->excludeExternalFrontends()->withMax('bids', 'bid_amount')->latest()->get()->take(9);
 
         // Add owner data for each product (OwnerInfoRow expects user relationship)
         foreach ($product as $p) {
@@ -1053,7 +1058,7 @@ class AuctionController extends Controller
     {
         // 1. Fetch all visible featured products sorted by latest
         $allFeatured = \App\Models\Listing::where('featured_name', 'home_featured')
-            ->excludeProperties()
+            ->excludeExternalFrontends()
             ->withMax('bids', 'bid_amount')
             ->whereIn("status", $this->browseStatuses())
             ->latest()
@@ -1206,7 +1211,7 @@ class AuctionController extends Controller
     public function get_latest_normal_lists()
     {
         $products = \App\Models\Listing::where('listing_type', 'normal_list')
-            ->excludeProperties()
+            ->excludeExternalFrontends()
             ->whereIn('status', $this->browseStatuses())
             ->withMax('bids', 'bid_amount')
             ->latest()
@@ -1229,7 +1234,7 @@ class AuctionController extends Controller
     public function get_latest_auctions()
     {
         $products = \App\Models\Listing::whereIn('listing_type', ['auction', 'live_auction'])
-            ->excludeProperties()
+            ->excludeExternalFrontends()
             ->whereIn('status', $this->browseStatuses())
             ->withMax('bids', 'bid_amount')
             ->latest()
@@ -1251,7 +1256,7 @@ class AuctionController extends Controller
     public function get_one_rupee_auctions()
     {
         $products = \App\Models\Listing::where('is_1_rupee', 1)
-            ->excludeProperties()
+            ->excludeExternalFrontends()
             ->whereIn('status', ['active', 'awarded'])
             ->with('user')
             ->withMax('bids', 'bid_amount')
@@ -1284,7 +1289,7 @@ class AuctionController extends Controller
     public function one_rupee_page()
     {
         $products = \App\Models\Listing::where('is_1_rupee', 1)
-            ->excludeProperties()
+            ->excludeExternalFrontends()
             ->whereIn('status', ['active', 'awarded'])
             ->with(['user']) // Load relationships
             ->latest()
@@ -1354,6 +1359,10 @@ class AuctionController extends Controller
             return redirect()->away($listing->propertyFrontendUrl());
         }
 
+        if ($listing->isRenovationListing() && \App\Models\Listing::shouldHideRenovationListingsFromMainSite()) {
+            return redirect()->away($listing->renovationFrontendUrl());
+        }
+
         // Increment view count
         $listing->increment('views');
 
@@ -1392,7 +1401,7 @@ class AuctionController extends Controller
         
         // 1. Same Category
         $sameCategory = \App\Models\Listing::where('category_id', $listing->category_id)
-            ->excludeProperties()
+            ->excludeExternalFrontends()
             ->where('id', '!=', $listing->id)
             ->whereIn('status', $this->browseStatuses())
             ->latest()
@@ -1401,7 +1410,7 @@ class AuctionController extends Controller
 
         // 2. 1 Rupee Auctions
         $oneRupee = \App\Models\Listing::where('is_1_rupee', 1)
-            ->excludeProperties()
+            ->excludeExternalFrontends()
             ->where('id', '!=', $listing->id)
             ->whereIn('status', $this->browseStatuses())
             ->latest()
@@ -1410,7 +1419,7 @@ class AuctionController extends Controller
 
         // 3. Latest Products
         $latest = \App\Models\Listing::where('id', '!=', $listing->id)
-            ->excludeProperties()
+            ->excludeExternalFrontends()
             ->whereIn('status', $this->browseStatuses())
             ->latest()
             ->take(12)
@@ -1971,7 +1980,7 @@ class AuctionController extends Controller
         if (!$query) return response()->json(['auctions' => []]);
 
         $listings = \App\Models\Listing::where('status', 'active')
-            ->excludeProperties()
+            ->excludeExternalFrontends()
             ->where(function ($q) use ($query) {
                 $q->where('title', 'like', "%{$query}%")
                   ->orWhere('description', 'like', "%{$query}%");
@@ -1992,7 +2001,7 @@ class AuctionController extends Controller
 
     public function filtered(Request $request)
     {
-        $q = \App\Models\Listing::query()->where('status', 'active')->excludeProperties();
+        $q = \App\Models\Listing::query()->where('status', 'active')->excludeExternalFrontends();
 
         if ($request->filled('category') && $request->input('category') != 'all') {
             $cat = AuctionCategory::where('slug', $request->category)->orWhere('id', $request->category)->first();

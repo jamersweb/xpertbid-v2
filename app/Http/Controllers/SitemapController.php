@@ -198,16 +198,19 @@ class SitemapController extends Controller
             })
             ->orderBy('id');
 
-        // Property listings belong on property.xpertbid.com sitemap — skip on main site.
-        $propertyIds = Listing::propertyCategoryIds();
-        if ($propertyIds !== []) {
-            $query->where(function ($q) use ($propertyIds) {
-                $q->where(function ($inner) use ($propertyIds) {
-                    $inner->whereNull('category_id')->orWhereNotIn('category_id', $propertyIds);
-                })->where(function ($inner) use ($propertyIds) {
-                    $inner->whereNull('sub_category_id')->orWhereNotIn('sub_category_id', $propertyIds);
-                })->where(function ($inner) use ($propertyIds) {
-                    $inner->whereNull('child_category_id')->orWhereNotIn('child_category_id', $propertyIds);
+        // Property & Renovation/Builder listings belong on their dedicated frontends — skip on main site.
+        $excludedIds = array_values(array_unique(array_merge(
+            Listing::shouldHideListingsFromMainSite() ? Listing::propertyCategoryIds() : [],
+            Listing::shouldHideRenovationListingsFromMainSite() ? Listing::renovationCategoryIds() : []
+        )));
+        if ($excludedIds !== []) {
+            $query->where(function ($q) use ($excludedIds) {
+                $q->where(function ($inner) use ($excludedIds) {
+                    $inner->whereNull('category_id')->orWhereNotIn('category_id', $excludedIds);
+                })->where(function ($inner) use ($excludedIds) {
+                    $inner->whereNull('sub_category_id')->orWhereNotIn('sub_category_id', $excludedIds);
+                })->where(function ($inner) use ($excludedIds) {
+                    $inner->whereNull('child_category_id')->orWhereNotIn('child_category_id', $excludedIds);
                 });
             });
         }

@@ -362,10 +362,18 @@ class Listing extends Model
 
         $rootIds = AuctionCategory::query()
             ->where('id', $configuredId)
-            ->orWhere('slug', 'like', '%property%')
-            ->orWhere('slug', 'like', '%real-estate%')
-            ->orWhere('name', 'like', '%property%')
-            ->orWhere('name', 'like', '%real estate%')
+            ->orWhere(function ($q) {
+                $q->whereNull('parent_id')
+                    ->where(function ($inner) {
+                        $inner->where('slug', 'like', '%property%')
+                            ->orWhere('slug', 'like', '%properties%')
+                            ->orWhere('slug', 'like', '%real-estate%')
+                            ->orWhere('slug', 'like', '%realstate%')
+                            ->orWhere('name', 'like', '%property%')
+                            ->orWhere('name', 'like', '%properties%')
+                            ->orWhere('name', 'like', '%real estate%');
+                    });
+            })
             ->pluck('id')
             ->map(fn ($id) => (int) $id)
             ->all();
@@ -589,7 +597,42 @@ class Listing extends Model
             return $query;
         }
 
-        $ids = static::propertyCategoryIds();
+        return static::applyCategoryTreeExclusion($query, static::propertyCategoryIds());
+    }
+
+    /**
+     * Whether main-site public discovery should hide renovation/builder-tree listings.
+     */
+    public static function shouldHideRenovationListingsFromMainSite(): bool
+    {
+        return (bool) config('renovation.hide_listings_from_main_site', true);
+    }
+
+    /**
+     * Exclude Home Renovation & Home Builder listings from main-site public feeds.
+     */
+    public function scopeExcludeRenovations($query)
+    {
+        if (!static::shouldHideRenovationListingsFromMainSite()) {
+            return $query;
+        }
+
+        return static::applyCategoryTreeExclusion($query, static::renovationCategoryIds());
+    }
+
+    /**
+     * Exclude listings belonging to dedicated satellite frontends (Property, Renovation, Builder).
+     */
+    public function scopeExcludeExternalFrontends($query)
+    {
+        return $query->excludeProperties()->excludeRenovations();
+    }
+
+    /**
+     * @param  list<int>  $ids
+     */
+    protected static function applyCategoryTreeExclusion($query, array $ids)
+    {
         if ($ids === []) {
             return $query;
         }

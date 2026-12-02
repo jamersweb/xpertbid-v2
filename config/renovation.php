@@ -40,6 +40,17 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Hide renovation/builder LISTINGS from main site discovery
+    |--------------------------------------------------------------------------
+    */
+
+    'hide_listings_from_main_site' => filter_var(
+        env('HIDE_RENOVATION_LISTINGS_FROM_MAIN', true),
+        FILTER_VALIDATE_BOOLEAN
+    ),
+
+    /*
+    |--------------------------------------------------------------------------
     | Public attribute whitelist (from listing_data / category_features)
     |--------------------------------------------------------------------------
     */

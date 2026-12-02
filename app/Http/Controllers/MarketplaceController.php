@@ -164,27 +164,42 @@ class MarketplaceController extends Controller
             $featured = 'home_featured';
         }
 
-        // Property categories live on property.xpertbid.com — never open them in main marketplace.
-        $propertyRedirectSlug = $slug ?: $queryCategorySlug;
-        if ($propertyRedirectSlug && $propertyRedirectSlug !== 'all') {
-            $propertyCategoryQuery = AuctionCategory::query()->where('slug', $propertyRedirectSlug);
-            if (ctype_digit((string) $propertyRedirectSlug)) {
-                $propertyCategoryQuery->orWhere('id', (int) $propertyRedirectSlug);
+        // Property & Renovation/Builder categories live on dedicated frontends — never open them in main marketplace.
+        $satelliteRedirectSlug = $slug ?: $queryCategorySlug;
+        if ($satelliteRedirectSlug && $satelliteRedirectSlug !== 'all') {
+            $satelliteCategoryQuery = AuctionCategory::query()->where('slug', $satelliteRedirectSlug);
+            if (ctype_digit((string) $satelliteRedirectSlug)) {
+                $satelliteCategoryQuery->orWhere('id', (int) $satelliteRedirectSlug);
             }
-            $propertyCategory = $propertyCategoryQuery->first();
+            $satelliteCategory = $satelliteCategoryQuery->first();
 
-            if ($propertyCategory) {
-                $propertyIds = Listing::propertyCategoryIds();
-                $isPropertyCategory = in_array((int) $propertyCategory->id, $propertyIds, true)
-                    || in_array((int) $propertyCategory->parent_id, $propertyIds, true)
-                    || in_array((int) $propertyCategory->sub_category_id, $propertyIds, true);
+            if ($satelliteCategory) {
+                $propertyIds = Listing::shouldHideListingsFromMainSite() ? Listing::propertyCategoryIds() : [];
+                $isPropertyCategory = in_array((int) $satelliteCategory->id, $propertyIds, true)
+                    || in_array((int) $satelliteCategory->parent_id, $propertyIds, true)
+                    || in_array((int) $satelliteCategory->sub_category_id, $propertyIds, true);
 
                 if ($isPropertyCategory) {
                     $propertyBase = rtrim((string) config('property.frontend_url'), '/') ?: 'https://property.xpertbid.com';
                     $rootId = (int) config('property.root_category_id', 222);
-                    $target = ((int) $propertyCategory->id === $rootId)
+                    $target = ((int) $satelliteCategory->id === $rootId)
                         ? "{$propertyBase}/properties"
-                        : "{$propertyBase}/categories/{$propertyCategory->slug}";
+                        : "{$propertyBase}/categories/{$satelliteCategory->slug}";
+
+                    return redirect()->away($target);
+                }
+
+                $renovationIds = Listing::shouldHideRenovationListingsFromMainSite() ? Listing::renovationCategoryIds() : [];
+                $isRenovationCategory = in_array((int) $satelliteCategory->id, $renovationIds, true)
+                    || in_array((int) $satelliteCategory->parent_id, $renovationIds, true)
+                    || in_array((int) $satelliteCategory->sub_category_id, $renovationIds, true);
+
+                if ($isRenovationCategory) {
+                    $renovationBase = rtrim((string) config('renovation.frontend_url'), '/') ?: 'https://build.xpertbid.com';
+                    $isRootRenovation = is_null($satelliteCategory->parent_id) && is_null($satelliteCategory->sub_category_id);
+                    $target = $isRootRenovation
+                        ? "{$renovationBase}/properties?type=" . urlencode((string) $satelliteCategory->slug)
+                        : "{$renovationBase}/properties?sub_category=" . urlencode((string) $satelliteCategory->slug);
 
                     return redirect()->away($target);
                 }
@@ -265,7 +280,7 @@ class MarketplaceController extends Controller
         $activeSlug = $slug ?? $request->input('category');
 
         $query = Listing::whereIn('status', $this->browseStatuses())
-            ->excludeProperties()
+            ->excludeExternalFrontends()
             ->with([
             'user.individualVerification:id,user_id,status',
             'user.corporateVerification:id,user_id,status',
@@ -380,7 +395,7 @@ class MarketplaceController extends Controller
         }
 
         $availabilityQuery = Listing::whereIn('status', $this->browseStatuses())
-            ->excludeProperties()
+            ->excludeExternalFrontends()
             ->where('listing_type', '!=', 'live_auction');
 
         if ($categoryScopeIds) {
@@ -624,7 +639,7 @@ class MarketplaceController extends Controller
     public function mobileIndex(Request $request)
     {
         $query = Listing::query()
-            ->excludeProperties()
+            ->excludeExternalFrontends()
             ->whereIn('status', $this->browseStatuses())
             ->where('listing_type', '!=', 'live_auction')
             ->with(['category', 'user'])

@@ -4,6 +4,7 @@ import CountdownTimer from "@/Components/CountdownTimer";
 import Price from "@/Components/Price";
 import OwnerInfoRow from "@/Components/OwnerInfoRow";
 import FavoriteToggleButton from "@/Components/FavoriteToggleButton";
+import HomeProductSlider from "@/Components/HomeProductSlider";
 import useTranslate from "@/hooks/useTranslate";
 import { getCardDisplayPrice, isDirectBuyListing, isSoldOutListing } from "@/Utils/listingPricing";
 import { buildProductHref } from "@/Utils/productUrl";
@@ -29,130 +30,117 @@ const getProductImageSrc = (product) => {
 
 function HomeCategorySection({ title, products, viewAllHref, viewAllExternal = false }) {
        const { t } = useTranslate();
-       const displayProducts = (products || []).slice(0, 3);
+       const displayProducts = (products || []).slice(0, 12);
 
-       if (displayProducts.length < 3) return null;
+       if (displayProducts.length === 0) return null;
 
        const sectionTitle = title || "Latest Listings";
        const href = viewAllHref || "/marketplace";
 
        return (
-              <section className="featured-product" style={{ backgroundColor: "#F9F9F9" }}>
-                     <div className="container">
-                            <div className="home-section-header">
-                                   <div className="featured-heading mb-0">
-                                          <h2>{sectionTitle}</h2>
-                                   </div>
-                                   {viewAllExternal ? (
-                                          <a href={href} className="section-view-all-btn" target="_blank" rel="noopener noreferrer">
-                                                 {t('View All')}
-                                          </a>
-                                   ) : (
-                                          <Link href={href} className="section-view-all-btn">{t('View All')}</Link>
-                                   )}
-                            </div>
+              <HomeProductSlider
+                     title={sectionTitle}
+                     viewAllHref={href}
+                     viewAllLabel={t('View All')}
+                     viewAllExternal={viewAllExternal}
+                     backgroundColor="#F9F9F9"
+                     items={displayProducts}
+                     renderItem={(product) => {
+                            const imageSrc = getProductImageSrc(product);
+                            const directBuyListing = isDirectBuyListing(product);
+                            const isSoldOut = isSoldOutListing(product);
+                            const { amount: displayAmount, labelKey, discountMeta } = getCardDisplayPrice(product);
 
-                            <div className="row g-4 home-mobile-scroll-row">
-                                   {displayProducts.map((product, index) => {
-                                          const imageSrc = getProductImageSrc(product);
-                                          const directBuyListing = isDirectBuyListing(product);
-                                          const isSoldOut = isSoldOutListing(product);
-                                          const { amount: displayAmount, labelKey, discountMeta } = getCardDisplayPrice(product);
-
-                                          return (
-                                                 <div key={`${product.slug}-${index}`} className="col-12 col-sm-6 col-lg-4">
-                                                        <div className="product-card-wrapper h-100">
-                                                               <div className="pro-image" style={{ position: "relative" }}>
-                                                                      <FavoriteToggleButton listingId={product.id} />
-                                                                      <Link href={buildProductHref(product.slug)} className="product-box">
-                                                                             <div className="relative aspect-[4/3] w-full overflow-hidden">
-                                                                                    <img
-                                                                                           src={imageSrc}
-                                                                                           alt={product.title || product.name || "Product"}
-                                                                                           width={400}
-                                                                                           height={300}
-                                                                                           style={{ width: "100%", height: "auto", aspectRatio: "4/3", objectFit: "cover" }}
-                                                                                           className="object-cover img-fluid"
-                                                                                           loading="lazy"
-                                                                                           onError={(e) => {
-                                                                                                  e.currentTarget.onerror = null;
-                                                                                                  e.currentTarget.src = "/assets/images/placeholder.webp";
-                                                                                           }}
-                                                                                    />
-                                                                             </div>
-                                                                      </Link>
-                                                                      {isSoldOut && (
-                                                                             <div style={{ position: "absolute", top: "10px", left: "10px", background: "#111827", color: "white", padding: "5px 10px", borderRadius: "4px", fontSize: "12px", fontWeight: "bold", zIndex: 10 }}>
-                                                                                    Sold Out
-                                                                             </div>
-                                                                      )}
-                                                                      {!isSoldOut && discountMeta.hasDiscount && (
-                                                                             <div style={{ position: "absolute", top: "10px", left: "10px", background: "rgba(220, 53, 69, 0.9)", color: "white", padding: "5px 10px", borderRadius: "4px", fontSize: "12px", fontWeight: "bold", zIndex: 10 }}>
-                                                                                    {discountMeta.badgeText}
-                                                                             </div>
-                                                                      )}
-                                                                      {!isSoldOut && !directBuyListing && (
-                                                                             <CountdownTimer startDate={product.start_date} endDate={product.end_date} />
-                                                                      )}
-                                                               </div>
-
-                                                               <OwnerInfoRow
-                                                                      owner={product.user}
-                                                                      fallbackName={product.user?.name}
-                                                                      fallbackAvatar={product.user?.profile_pic}
-                                                                      isFeatured={Boolean(product?.featured_name)}
+                            return (
+                                   <div className="product-card-wrapper h-100">
+                                          <div className="pro-image" style={{ position: "relative" }}>
+                                                 <FavoriteToggleButton listingId={product.id} />
+                                                 <Link href={buildProductHref(product.slug)} className="product-box">
+                                                        <div className="relative aspect-[4/3] w-full overflow-hidden">
+                                                               <img
+                                                                      src={imageSrc}
+                                                                      alt={product.title || product.name || "Product"}
+                                                                      width={400}
+                                                                      height={300}
+                                                                      style={{ width: "100%", height: "auto", aspectRatio: "4/3", objectFit: "cover" }}
+                                                                      className="object-cover img-fluid"
+                                                                      loading="lazy"
+                                                                      onError={(e) => {
+                                                                             e.currentTarget.onerror = null;
+                                                                             e.currentTarget.src = "/assets/images/placeholder.webp";
+                                                                      }}
                                                                />
+                                                        </div>
+                                                 </Link>
+                                                 {isSoldOut && (
+                                                        <div style={{ position: "absolute", top: "10px", left: "10px", background: "#111827", color: "white", padding: "5px 10px", borderRadius: "4px", fontSize: "12px", fontWeight: "bold", zIndex: 10 }}>
+                                                               Sold Out
+                                                        </div>
+                                                 )}
+                                                 {!isSoldOut && discountMeta.hasDiscount && (
+                                                        <div style={{ position: "absolute", top: "10px", left: "10px", background: "rgba(220, 53, 69, 0.9)", color: "white", padding: "5px 10px", borderRadius: "4px", fontSize: "12px", fontWeight: "bold", zIndex: 10 }}>
+                                                               {discountMeta.badgeText}
+                                                        </div>
+                                                 )}
+                                                 {!isSoldOut && !directBuyListing && (
+                                                        <CountdownTimer startDate={product.start_date} endDate={product.end_date} />
+                                                 )}
+                                          </div>
 
-                                                               <div className="pro-title" style={{ color: "black" }}>
-                                                                      <h2>
-                                                                             <Link href={buildProductHref(product.slug)} className="text-color-black">
-                                                                                    {product.title || product.name}
-                                                                             </Link>
-                                                                      </h2>
-                                                               </div>
+                                          <OwnerInfoRow
+                                                 owner={product.user}
+                                                 fallbackName={product.user?.name}
+                                                 fallbackAvatar={product.user?.profile_pic}
+                                                 isFeatured={Boolean(product?.featured_name)}
+                                          />
 
-                                                               <div className="pro-meta">
-                                                                      <div className="pro-price">
-                                                                             <span>{t(labelKey)}</span>
-                                                                             <div className="price">
-                                                                                    {directBuyListing && discountMeta.hasDiscount ? (
-                                                                                           <div className="d-flex flex-column">
-                                                                                                  <span className="text-decoration-line-through text-muted" style={{ fontSize: "0.8em", lineHeight: 1 }}>
-                                                                                                         <Price amountAED={discountMeta.originalPrice} />
-                                                                                                  </span>
-                                                                                                  <span className="price text-danger">
-                                                                                                         <Price amountAED={discountMeta.finalPrice} />
-                                                                                                  </span>
-                                                                                           </div>
-                                                                                    ) : (
-                                                                                           <span className="me-1" style={{ color: "#23262F" }}>
-                                                                                                  <Price amountAED={displayAmount} />
-                                                                                           </span>
-                                                                                    )}
-                                                                             </div>
+                                          <div className="pro-title" style={{ color: "black" }}>
+                                                 <h2>
+                                                        <Link href={buildProductHref(product.slug)} className="text-color-black">
+                                                               {product.title || product.name}
+                                                        </Link>
+                                                 </h2>
+                                          </div>
+
+                                          <div className="pro-meta">
+                                                 <div className="pro-price">
+                                                        <span>{t(labelKey)}</span>
+                                                        <div className="price">
+                                                               {directBuyListing && discountMeta.hasDiscount ? (
+                                                                      <div className="d-flex flex-column">
+                                                                             <span className="text-decoration-line-through text-muted" style={{ fontSize: "0.8em", lineHeight: 1 }}>
+                                                                                    <Price amountAED={discountMeta.originalPrice} />
+                                                                             </span>
+                                                                             <span className="price text-danger">
+                                                                                    <Price amountAED={discountMeta.finalPrice} />
+                                                                             </span>
                                                                       </div>
-
-                                                                      <div className="pro-buy-btn">
-                                                                             <div className="pro-bid-btn">
-                                                                                    {isSoldOut ? (
-                                                                                           <span style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", borderRadius: "12px", padding: "14px 22px", background: "#4B5563", color: "#fff", fontWeight: 600, cursor: "not-allowed" }}>
-                                                                                                  {t('Sold Out')}
-                                                                                           </span>
-                                                                                    ) : (
-                                                                                           <Link href={buildProductHref(product.slug)}>
-                                                                                                  {directBuyListing ? t('Buy Now') : t('Place Bid')}
-                                                                                           </Link>
-                                                                                    )}
-                                                                             </div>
-                                                                      </div>
-                                                               </div>
+                                                               ) : (
+                                                                      <span className="me-1" style={{ color: "#23262F" }}>
+                                                                             <Price amountAED={displayAmount} />
+                                                                      </span>
+                                                               )}
                                                         </div>
                                                  </div>
-                                          );
-                                   })}
-                            </div>
-                     </div>
-              </section>
+
+                                                 <div className="pro-buy-btn">
+                                                        <div className="pro-bid-btn">
+                                                               {isSoldOut ? (
+                                                                      <span style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", borderRadius: "12px", padding: "14px 22px", background: "#4B5563", color: "#fff", fontWeight: 600, cursor: "not-allowed" }}>
+                                                                             {t('Sold Out')}
+                                                                      </span>
+                                                               ) : (
+                                                                      <Link href={buildProductHref(product.slug)}>
+                                                                             {directBuyListing ? t('Buy Now') : t('Place Bid')}
+                                                                      </Link>
+                                                               )}
+                                                        </div>
+                                                 </div>
+                                          </div>
+                                   </div>
+                            );
+                     }}
+              />
        );
 }
 

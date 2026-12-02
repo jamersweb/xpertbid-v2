@@ -90,7 +90,7 @@ class MallPageController extends Controller
         }
 
         $listings = Listing::query()
-            ->excludeProperties()
+            ->excludeExternalFrontends()
             ->where('user_id', $user->id)
             ->whereIn('status', $this->browseStatuses())
             ->where('listing_type', '!=', 'live_auction')

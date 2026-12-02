@@ -9,7 +9,7 @@ import type { CategoryNode, PropertyCard, PropertyFilters } from "@/types/proper
 
 export const revalidate = 120;
 
-const SECTION_LIMIT = 3;
+const SECTION_LIMIT = 12;
 
 type ChildMatch = {
   slug: string;
