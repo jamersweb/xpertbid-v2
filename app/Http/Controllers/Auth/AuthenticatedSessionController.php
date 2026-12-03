@@ -8,10 +8,12 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
+use Inertia\Inertia;
 use Spatie\Permission\Models\Role;
 use App\Support\EmailVerificationCodeSender;
 use App\Support\EmailLogRecorder;
 use Illuminate\Support\Facades\Log;
+use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
 
 class AuthenticatedSessionController extends Controller
 {
@@ -26,7 +28,7 @@ class AuthenticatedSessionController extends Controller
     /**
      * Handle an incoming authentication request.
      */
-    public function store(LoginRequest $request): RedirectResponse
+    public function store(LoginRequest $request): RedirectResponse|SymfonyResponse
     {
         $request->authenticate();
 
@@ -58,7 +60,7 @@ class AuthenticatedSessionController extends Controller
 
         // Check for admin role first
         if ($user->role === 'admin') {
-            return redirect()->route('admin.dashboard');
+            return $this->redirectToLoginTarget($request, 'admin.dashboard');
         }
 
         $matchedRole = Role::query()
@@ -75,7 +77,7 @@ class AuthenticatedSessionController extends Controller
             && Route::has('admin.seo.index')
             && ($user->can('seo-list') || in_array('seo-list', $rolePermissions, true))
         ) {
-            return redirect()->route('admin.seo.index');
+            return $this->redirectToLoginTarget($request, 'admin.seo.index');
         }
 
         $roleName = strtolower((string) $user->role);
@@ -84,7 +86,7 @@ class AuthenticatedSessionController extends Controller
             && Route::has('admin.malls.index')
             && ($user->can('mall-list') || in_array('mall-list', $rolePermissions, true))
         ) {
-            return redirect()->route('admin.malls.index');
+            return $this->redirectToLoginTarget($request, 'admin.malls.index');
         }
 
         if (
@@ -93,7 +95,7 @@ class AuthenticatedSessionController extends Controller
             && ($user->can('mall-seller-list') || in_array('mall-seller-list', $rolePermissions, true))
             && ! ($user->can('mall-list') || in_array('mall-list', $rolePermissions, true))
         ) {
-            return redirect()->route('admin.mall-sellers.index');
+            return $this->redirectToLoginTarget($request, 'admin.mall-sellers.index');
         }
 
         // Define permission-to-route mapping in order of priority
@@ -114,12 +116,25 @@ class AuthenticatedSessionController extends Controller
         // Find the first route the user has permission to access
         foreach ($permissionRoutes as $permission => $route) {
             if (($user->can($permission) || in_array($permission, $rolePermissions, true)) && Route::has($route)) {
-                return redirect()->route($route);
+                return $this->redirectToLoginTarget($request, $route);
             }
         }
 
         // Fallback: if no permissions match, redirect to dashboard (will show 403 if no access)
         return redirect()->intended(route('dashboard', absolute: false));
+    }
+
+    /**
+     * Force a full document visit when Inertia login transitions from public (@routes('public'))
+     * into the admin panel (@routes('admin')), preventing missing Ziggy admin routes.
+     */
+    protected function redirectToLoginTarget(Request $request, string $routeName): RedirectResponse|SymfonyResponse
+    {
+        if ($request->inertia() && str_starts_with($routeName, 'admin.')) {
+            return Inertia::location(route($routeName));
+        }
+
+        return redirect()->route($routeName);
     }
 
     /**
