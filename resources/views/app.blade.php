@@ -28,10 +28,14 @@
         <meta name="google-site-verification" content="zGSFYzf1ujXjinXH0Zc3omSpyfqzxY8LhA1luOXlbaY">
         <meta name="facebook-domain-verification" content="kg7z4wzekhjupblgcueaip41jpd6a5">
 
-        @if(request()->is('/', 'marketplace') || request()->routeIs('home', 'marketplace'))
+        @if(request()->is('/') || request()->routeIs('home'))
         <!-- Homepage Hero Banner LCP Preload (Immediate Discovery before React Hydration) -->
         <link rel="preload" as="image" href="/assets/images/mob1.webp" type="image/webp" media="(max-width: 767px)" fetchpriority="high">
         <link rel="preload" as="image" href="/assets/images/newwban1.webp" type="image/webp" media="(min-width: 768px)" fetchpriority="high">
+        @elseif(request()->is('marketplace', 'marketplace/*') || request()->routeIs('marketplace'))
+        <!-- Marketplace Hero Banner LCP Preload -->
+        <link rel="preload" as="image" href="/assets/images/mark_mobile_banners/ban1.png" type="image/png" media="(max-width: 767px)" fetchpriority="high">
+        <link rel="preload" as="image" href="/assets/images/mark_desktop_banners/ban1.png" type="image/png" media="(min-width: 768px)" fetchpriority="high">
         @endif
 
         <!-- Critical Core Stylesheets (Purged + Minified to Prevent FOUC & Reduce Unused CSS) -->

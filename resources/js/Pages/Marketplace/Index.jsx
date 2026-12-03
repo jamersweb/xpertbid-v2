@@ -649,7 +649,30 @@ export default function Index({
 
                      <div className="marketplace-page-shell pb-5 min-vh-100">
                             {/* Home Page Slide-Based Hero Banners */}
-                            <HeroSection fluid className="my-4" />
+                            <HeroSection
+                                fluid
+                                className="my-4"
+                                slides={[
+                                    {
+                                        image: "/assets/images/mark_desktop_banners/ban1.png",
+                                        mobileImage: "/assets/images/mark_mobile_banners/ban1.png",
+                                        href: "/marketplace",
+                                        alt: "Marketplace Banner 1",
+                                    },
+                                    {
+                                        image: "/assets/images/mark_desktop_banners/ban2.png",
+                                        mobileImage: "/assets/images/mark_mobile_banners/ban2.png",
+                                        href: "/marketplace",
+                                        alt: "Marketplace Banner 2",
+                                    },
+                                    {
+                                        image: "/assets/images/mark_desktop_banners/ban3.png",
+                                        mobileImage: "/assets/images/mark_mobile_banners/ban3.png",
+                                        href: "/marketplace",
+                                        alt: "Marketplace Banner 3",
+                                    },
+                                ]}
+                            />
 
                             {/* Daraz-style Sidebar + Main Product Workspace */}
                             <div className="container-fluid px-3 px-lg-5">

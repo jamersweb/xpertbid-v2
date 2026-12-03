@@ -280,7 +280,30 @@ export default async function PropertiesPage({
   return (
     <div className="marketplace-page-shell pb-5">
       <JsonLdScripts markup={schemaMarkup} idPrefix="properties-schema" />
-      <HeroSection fluid className="my-4" />
+      <HeroSection
+        fluid
+        className="my-4"
+        slides={[
+          {
+            image: "/assets/images/mark_desktop_banners/ban1.png",
+            mobileImage: "/assets/images/mark_mobile_banners/ban1.png",
+            href: "/properties",
+            alt: "XpertBuild Marketplace Banner 1",
+          },
+          {
+            image: "/assets/images/mark_desktop_banners/ban2.png",
+            mobileImage: "/assets/images/mark_mobile_banners/ban2.png",
+            href: "/properties",
+            alt: "XpertBuild Marketplace Banner 2",
+          },
+          {
+            image: "/assets/images/mark_desktop_banners/ban3.png",
+            mobileImage: "/assets/images/mark_mobile_banners/ban3.png",
+            href: "/properties",
+            alt: "XpertBuild Marketplace Banner 3",
+          },
+        ]}
+      />
       <MarketplaceWorkspace
         rootCategories={rootCategories}
         fallbackCategories={fallbackCategories}

@@ -28,7 +28,13 @@ export default function HeroSwiper({ slides }) {
                                                         <source
                                                                media="(max-width: 767px)"
                                                                srcSet={slide.mobileImage || slide.image}
-                                                               type="image/webp"
+                                                               type={
+                                                                      (slide.mobileImage || slide.image)?.toLowerCase().endsWith(".png")
+                                                                             ? "image/png"
+                                                                             : (slide.mobileImage || slide.image)?.toLowerCase().endsWith(".webp")
+                                                                             ? "image/webp"
+                                                                             : undefined
+                                                               }
                                                                width="768"
                                                                height="480"
                                                         />

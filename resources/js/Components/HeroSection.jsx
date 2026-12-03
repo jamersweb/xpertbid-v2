@@ -21,9 +21,20 @@ const heroSlides = [
        },
 ];
 
-export default function HeroSection({ fluid = false, className = "my-5" } = {}) {
+export default function HeroSection({
+       fluid = false,
+       className = "my-5",
+       slides = heroSlides,
+} = {}) {
        const [sliderReady, setSliderReady] = useState(false);
-       const firstSlide = heroSlides[0];
+       const activeSlides = Array.isArray(slides) && slides.length > 0 ? slides : heroSlides;
+       const firstSlide = activeSlides[0];
+       const firstMobileSrc = firstSlide.mobileImage || firstSlide.image;
+       const firstMobileType = firstMobileSrc?.toLowerCase().endsWith(".png")
+              ? "image/png"
+              : firstMobileSrc?.toLowerCase().endsWith(".webp")
+              ? "image/webp"
+              : undefined;
 
        useEffect(() => {
               let cancelled = false;
@@ -68,14 +79,14 @@ export default function HeroSection({ fluid = false, className = "my-5" } = {}) 
                             <picture>
                                    <source
                                           media="(max-width: 767px)"
-                                          srcSet={firstSlide.mobileImage || firstSlide.image}
-                                          type="image/webp"
+                                          srcSet={firstMobileSrc}
+                                          type={firstMobileType}
                                           width="768"
                                           height="480"
                                    />
                                    <img
                                           src={firstSlide.image}
-                                          alt="Hero Banner 1"
+                                          alt={firstSlide.alt || "Hero Banner 1"}
                                           width={1440}
                                           height={465}
                                           loading="eager"
@@ -101,7 +112,7 @@ export default function HeroSection({ fluid = false, className = "my-5" } = {}) 
                                    >
                                           {sliderReady ? (
                                                  <Suspense fallback={staticFirstSlide}>
-                                                        <HeroSwiper slides={heroSlides} />
+                                                        <HeroSwiper slides={activeSlides} />
                                                  </Suspense>
                                           ) : (
                                                  staticFirstSlide
