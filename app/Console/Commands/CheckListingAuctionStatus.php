@@ -26,10 +26,21 @@ class CheckListingAuctionStatus extends Command
         $expiredListings = Listing::query()
             ->whereIn('listing_type', ['auction', 'auction_listing'])
             ->where('status', 'active')
-            ->whereNotNull('listing_data->end_date')
-            ->where('listing_data->end_date', '<', $now->format('Y-m-d H:i:s'))
             ->with(['user'])
-            ->get();
+            ->get()
+            ->filter(function (Listing $listing) use ($now) {
+                $endDate = data_get($listing->listing_data, 'end_date');
+                if (!$endDate) {
+                    return false;
+                }
+
+                try {
+                    return Carbon::parse($endDate)->lessThanOrEqualTo($now);
+                } catch (\Throwable $e) {
+                    return false;
+                }
+            })
+            ->values();
 
         if ($expiredListings->isEmpty()) {
             Cache::forever('auction_status_last_checked_at', $now->toDateTimeString());
@@ -41,7 +52,8 @@ class CheckListingAuctionStatus extends Command
         $closedCount = 0;
 
         foreach ($expiredListings as $listing) {
-            $highestBid = Bid::query()
+            try {
+                $highestBid = Bid::query()
                 ->where('listing_id', $listing->id)
                 ->orderByDesc('bid_amount')
                 ->first();
@@ -170,6 +182,13 @@ class CheckListingAuctionStatus extends Command
             }
 
             $closedCount++;
+            } catch (\Throwable $e) {
+                Log::error('Auction status check failed for listing', [
+                    'listing_id' => $listing->id,
+                    'error' => $e->getMessage(),
+                ]);
+                $this->error("Failed processing listing #{$listing->id}: {$e->getMessage()}");
+            }
         }
 
         $this->info("Awarded: {$awardedCount}");
