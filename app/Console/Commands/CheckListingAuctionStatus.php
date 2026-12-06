@@ -24,7 +24,7 @@ class CheckListingAuctionStatus extends Command
         $now = Carbon::now();
 
         $expiredListings = Listing::query()
-            ->where('listing_type', 'auction')
+            ->whereIn('listing_type', ['auction', 'auction_listing'])
             ->where('status', 'active')
             ->whereNotNull('listing_data->end_date')
             ->where('listing_data->end_date', '<', $now->format('Y-m-d H:i:s'))

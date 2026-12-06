@@ -52,7 +52,7 @@ class AutoBidCommand extends Command
         $this->info("Loaded {$dummyUsers->count()} dummy users for auto-bid.");
 
         $activeListings = Listing::query()
-            ->where('listing_type', 'auction')
+            ->whereIn('listing_type', ['auction', 'auction_listing'])
             ->where('status', 'active')
             ->where('is_autobidder_on', true)
             ->with('user:id')
