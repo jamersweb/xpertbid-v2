@@ -12,7 +12,8 @@ use Illuminate\Support\Facades\Log;
 
 class AutoBidCommand extends Command
 {
-    private const AUTO_BID_CYCLE_MINUTES = 180;
+    private const AUTO_BID_CYCLE_MINUTES = 240;
+    private const BIDS_PER_CYCLE = 1;
     private const FIRST_BID_DELAY_RANGE = [5, 15];
     private const FOLLOW_UP_DELAY_RANGE = [50, 65];
     private const BID_BOOST_RANGE = [50, 700];
@@ -172,7 +173,7 @@ class AutoBidCommand extends Command
                     'bid_source' => 'auto_bid',
                 ]);
 
-                if ((int) $listingData['auto_bid_bids_placed'] >= 3) {
+                if ((int) $listingData['auto_bid_bids_placed'] >= self::BIDS_PER_CYCLE) {
                     $cycleStartedAt = $this->parseDateTime(data_get($listingData, 'auto_bid_cycle_started_at')) ?? $now;
                     $listingData['auto_bid_cycle_cooldown_until'] = $cycleStartedAt->copy()->addMinutes(self::AUTO_BID_CYCLE_MINUTES)->toDateTimeString();
                     $listingData['auto_bid_next_due_at'] = null;
@@ -222,7 +223,7 @@ class AutoBidCommand extends Command
             return true;
         }
 
-        if ($bidsPlaced >= 3) {
+        if ($bidsPlaced >= self::BIDS_PER_CYCLE) {
             return !$cycleCooldownUntil || $now->greaterThanOrEqualTo($cycleCooldownUntil);
         }
 
@@ -238,7 +239,7 @@ class AutoBidCommand extends Command
         $cycleCooldownUntil = $this->parseDateTime(data_get($listingData, 'auto_bid_cycle_cooldown_until'));
         $bidsPlaced = (int) data_get($listingData, 'auto_bid_bids_placed', 0);
 
-        return $bidsPlaced >= 3 && $cycleCooldownUntil && $now->lt($cycleCooldownUntil);
+        return $bidsPlaced >= self::BIDS_PER_CYCLE && $cycleCooldownUntil && $now->lt($cycleCooldownUntil);
     }
 
     private function startNewCycle(array $listingData, Carbon $now): array
