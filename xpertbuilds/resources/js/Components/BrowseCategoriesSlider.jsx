@@ -82,7 +82,7 @@ export default function BrowseCategoriesSlider() {
                     </Link>
                 </div>
 
-                <div className="flex items-start justify-start sm:justify-start gap-4 sm:gap-7 md:gap-9 overflow-x-auto pb-1">
+                <div className="flex items-start justify-start sm:justify-start gap-4 sm:gap-7 md:gap-9 overflow-x-auto no-scrollbar pb-1">
                     {displayCategories.map((cat) => (
                         <CategoryBox key={cat.id} cat={cat} />
                     ))}

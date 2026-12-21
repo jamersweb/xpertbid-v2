@@ -27,6 +27,7 @@
 /public/assets/images/category_images/
 /public/assets/images/seeded-products/
 /public/assets/images/seeded-blogs/
+/public/assets/images/receipts/
 /storage/*.key
 /storage/pail
 /vendor

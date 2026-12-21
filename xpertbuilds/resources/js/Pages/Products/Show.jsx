@@ -132,6 +132,7 @@ export default function ProductShow({
     }, [listing.images, listing.videos]);
 
     const [activeMediaIdx, setActiveMediaIdx] = useState(0);
+    const [lightboxOpen, setLightboxOpen] = useState(false);
     const activeMedia = mediaItems[activeMediaIdx] || null;
 
     const prevMedia = () => {
@@ -143,6 +144,24 @@ export default function ProductShow({
         if (!mediaItems.length) return;
         setActiveMediaIdx((i) => (i + 1) % mediaItems.length);
     };
+
+    useEffect(() => {
+        if (!lightboxOpen) return;
+        const prevOverflow = document.body.style.overflow;
+        document.body.style.overflow = 'hidden';
+
+        const onKeyDown = (e) => {
+            if (e.key === 'Escape') setLightboxOpen(false);
+            if (e.key === 'ArrowLeft') prevMedia();
+            if (e.key === 'ArrowRight') nextMedia();
+        };
+        window.addEventListener('keydown', onKeyDown);
+
+        return () => {
+            document.body.style.overflow = prevOverflow;
+            window.removeEventListener('keydown', onKeyDown);
+        };
+    }, [lightboxOpen, mediaItems.length]);
 
     // Variations for normal listing
     const variations = Array.isArray(listing.variations) ? listing.variations : [];
@@ -397,7 +416,8 @@ export default function ProductShow({
                                             <img
                                                 src={activeMedia.src}
                                                 alt={listing.title}
-                                                className="w-full h-full object-cover"
+                                                onClick={() => setLightboxOpen(true)}
+                                                className="w-full h-full object-cover cursor-zoom-in"
                                             />
                                         )
                                     ) : (
@@ -406,6 +426,17 @@ export default function ProductShow({
                                             alt={listing.title}
                                             className="w-full h-full object-cover"
                                         />
+                                    )}
+
+                                    {mediaItems.length > 0 && activeMedia?.type !== 'video' && (
+                                        <button
+                                            type="button"
+                                            onClick={() => setLightboxOpen(true)}
+                                            aria-label="View full screen"
+                                            className="absolute top-3 right-3 z-10 h-9 w-9 rounded-full bg-black/45 hover:bg-black/70 text-white flex items-center justify-center transition-colors"
+                                        >
+                                            <i className="fa-solid fa-expand text-xs" />
+                                        </button>
                                     )}
 
                                     {/* Left / Right Carousel Arrows */}
@@ -443,7 +474,7 @@ export default function ProductShow({
 
                                 {/* Thumbnails */}
                                 {mediaItems.length > 1 && (
-                                    <div className="flex items-center gap-2.5 overflow-x-auto pt-1">
+                                    <div className="flex items-center gap-2.5 overflow-x-auto no-scrollbar pt-1">
                                         {mediaItems.map((m, idx) => (
                                             <button
                                                 key={idx}
@@ -953,6 +984,109 @@ export default function ProductShow({
                             </a>
                         </div>
                     </div>
+                </div>
+            )}
+
+            {/* Full-Screen Media Lightbox */}
+            {lightboxOpen && mediaItems.length > 0 && (
+                <div
+                    className="fixed inset-0 z-[100] bg-black/95 flex flex-col justify-between p-4 sm:p-6"
+                    onClick={() => setLightboxOpen(false)}
+                >
+                    {/* Top Bar */}
+                    <div
+                        className="flex items-center justify-between text-white"
+                        onClick={(e) => e.stopPropagation()}
+                    >
+                        <span className="text-xs sm:text-sm font-semibold text-white/80">
+                            {activeMediaIdx + 1} / {mediaItems.length}
+                        </span>
+                        <button
+                            type="button"
+                            onClick={() => setLightboxOpen(false)}
+                            aria-label="Close full screen"
+                            className="h-10 w-10 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition-colors"
+                        >
+                            <i className="fa-solid fa-xmark text-lg" />
+                        </button>
+                    </div>
+
+                    {/* Main Media */}
+                    <div
+                        className="relative flex-1 flex items-center justify-center min-h-0 my-3"
+                        onClick={(e) => e.stopPropagation()}
+                    >
+                        {mediaItems.length > 1 && (
+                            <button
+                                type="button"
+                                onClick={prevMedia}
+                                aria-label="Previous media"
+                                className="absolute left-1 sm:left-4 z-10 h-11 w-11 rounded-full bg-white/15 hover:bg-white/30 text-white flex items-center justify-center transition-colors"
+                            >
+                                <i className="fa-solid fa-chevron-left text-sm" />
+                            </button>
+                        )}
+
+                        {activeMedia?.type === 'video' ? (
+                            <video
+                                key={activeMedia.src}
+                                src={activeMedia.src}
+                                controls
+                                autoPlay
+                                playsInline
+                                className="max-h-[75vh] max-w-[92vw] rounded-xl object-contain bg-black"
+                            />
+                        ) : (
+                            <img
+                                src={activeMedia?.src}
+                                alt={listing.title}
+                                className="max-h-[75vh] max-w-[92vw] rounded-xl object-contain select-none"
+                            />
+                        )}
+
+                        {mediaItems.length > 1 && (
+                            <button
+                                type="button"
+                                onClick={nextMedia}
+                                aria-label="Next media"
+                                className="absolute right-1 sm:right-4 z-10 h-11 w-11 rounded-full bg-white/15 hover:bg-white/30 text-white flex items-center justify-center transition-colors"
+                            >
+                                <i className="fa-solid fa-chevron-right text-sm" />
+                            </button>
+                        )}
+                    </div>
+
+                    {/* Scrollable Thumbnails */}
+                    {mediaItems.length > 1 && (
+                        <div
+                            className="flex items-center justify-start sm:justify-center gap-2.5 overflow-x-auto no-scrollbar pb-1"
+                            onClick={(e) => e.stopPropagation()}
+                        >
+                            {mediaItems.map((m, idx) => (
+                                <button
+                                    key={idx}
+                                    type="button"
+                                    onClick={() => setActiveMediaIdx(idx)}
+                                    className={`relative h-14 w-18 sm:h-16 sm:w-20 rounded-xl overflow-hidden border-2 shrink-0 bg-black transition-all ${
+                                        idx === activeMediaIdx
+                                            ? 'border-[#43ACE9] opacity-100 scale-105'
+                                            : 'border-white/20 opacity-60 hover:opacity-100'
+                                    }`}
+                                >
+                                    {m.type === 'video' ? (
+                                        <>
+                                            <video src={m.src} preload="metadata" muted className="w-full h-full object-cover" />
+                                            <span className="absolute inset-0 flex items-center justify-center bg-black/40 text-white text-xs">
+                                                <i className="fa-solid fa-play" />
+                                            </span>
+                                        </>
+                                    ) : (
+                                        <img src={m.src} alt="" className="w-full h-full object-cover" />
+                                    )}
+                                </button>
+                            ))}
+                        </div>
+                    )}
                 </div>
             )}
         </AppLayout>

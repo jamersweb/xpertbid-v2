@@ -299,10 +299,15 @@ export default function AdminOrderShow({ order }) {
                                     {order.payment_method === 'bank_transfer' ? 'Bank Transfer' : 'Cash on Delivery'}
                                 </span>
                             </p>
-                            {order.receipt_image ? (
-                                <a href={order.receipt_image} target="_blank" rel="noreferrer" className="block">
+                            {(order.receipt_image_url || order.receipt_image) ? (
+                                <a
+                                    href={order.receipt_image_url || (order.receipt_image.startsWith('/') ? order.receipt_image : `/${order.receipt_image}`)}
+                                    target="_blank"
+                                    rel="noreferrer"
+                                    className="block"
+                                >
                                     <img
-                                        src={order.receipt_image}
+                                        src={order.receipt_image_url || (order.receipt_image.startsWith('/') ? order.receipt_image : `/${order.receipt_image}`)}
                                         alt="Payment Receipt"
                                         className="w-full rounded-xl border border-gray-200 object-contain max-h-64 bg-gray-50"
                                     />

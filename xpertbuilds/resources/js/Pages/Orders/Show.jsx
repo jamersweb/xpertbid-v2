@@ -162,9 +162,9 @@ export default function OrderShow({ order, isGuestView = false }) {
                             <p className="text-xs text-[#777E90] capitalize mt-0.5">
                                 Payment Status: <span className="font-semibold text-[#23262F]">{order.payment_status}</span>
                             </p>
-                            {order.receipt_image && (
+                            {(order.receipt_image_url || order.receipt_image) && (
                                 <a
-                                    href={order.receipt_image}
+                                    href={order.receipt_image_url || (order.receipt_image.startsWith('/') ? order.receipt_image : `/${order.receipt_image}`)}
                                     target="_blank"
                                     rel="noreferrer"
                                     className="inline-flex items-center gap-1.5 mt-2 text-xs font-bold text-[#3B82F6] hover:underline"
