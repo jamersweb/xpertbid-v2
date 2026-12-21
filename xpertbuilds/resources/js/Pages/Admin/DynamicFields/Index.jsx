@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import AdminLayout from '@/Layouts/AdminLayout';
 import ConfirmModal from '@/Components/ConfirmModal';
+import AdminPagination from '@/Components/Admin/AdminPagination';
 import { Link, router } from '@inertiajs/react';
 
 export default function DynamicFieldsIndex({ fields, categories = [], filters = {} }) {
@@ -181,6 +182,7 @@ export default function DynamicFieldsIndex({ fields, categories = [], filters = 
                             </tbody>
                         </table>
                     </div>
+                    <AdminPagination paginator={fields} />
                 </div>
             </div>
 

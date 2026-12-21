@@ -1,72 +1,92 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Link, usePage } from '@inertiajs/react';
 
-const ICON_MAP = {
+const FALLBACK_ICON_MAP = {
     'real-estate-property-auction': 'fa-building',
     'home-renovation': 'fa-paint-roller',
     'home-builder': 'fa-helmet-safety',
 };
 
-export default function BrowseCategoriesSlider() {
-    const { navCategories = [] } = usePage().props;
+const assetSrc = (path) => {
+    if (!path) return null;
+    if (path.startsWith('http')) return path;
+    return `${path.startsWith('/') ? '' : '/'}${path}`;
+};
+
+function CategoryBox({ cat }) {
+    const media = cat.icon || cat.image;
+    const hasIcon = Boolean(cat.icon);
+    const [imgFailed, setImgFailed] = useState(false);
+    const src = assetSrc(media);
+    const fallbackIcon = FALLBACK_ICON_MAP[cat.slug] || 'fa-layer-group';
 
     return (
-        <section id="browse-categories" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
-            <div className="flex items-center justify-between mb-4">
-                <div>
-                    <h2 className="text-xl sm:text-2xl font-bold text-gray-900">Browse Categories</h2>
-                    <p className="text-xs sm:text-sm text-gray-500">
-                        Explore Properties, Home Renovation &amp; Home Builder verticals
-                    </p>
-                </div>
+        <Link
+            href={route('marketplace.index', cat.slug)}
+            className="group flex flex-col items-center text-center w-[104px] sm:w-[124px] md:w-[136px] py-1 focus:outline-none"
+        >
+            <div
+                className={`w-[84px] h-[84px] md:w-[104px] md:h-[104px] aspect-square rounded-[24px] md:rounded-[28px] bg-white flex items-center justify-center mb-2.5 overflow-hidden border transition-all duration-200 shadow-[0_10px_24px_rgba(15,23,42,0.05)] group-hover:-translate-y-[3px] group-hover:scale-[1.02] group-hover:border-[#43ACE9]/55 group-hover:shadow-[0_14px_30px_rgba(67,172,233,0.18)] ${
+                    hasIcon
+                        ? 'border-[#43ACE9]/30 p-[17px] md:p-[22px]'
+                        : 'border-[#43ACE9]/20'
+                }`}
+            >
+                {src && !imgFailed ? (
+                    <img
+                        src={src}
+                        alt={cat.name}
+                        width={104}
+                        height={104}
+                        loading="lazy"
+                        onError={() => setImgFailed(true)}
+                        className={
+                            hasIcon
+                                ? 'w-full h-full object-contain mix-blend-multiply'
+                                : 'w-full h-full object-cover rounded-xl'
+                        }
+                    />
+                ) : (
+                    <i className={`fa-solid ${fallbackIcon} text-2xl md:text-3xl text-[#43ACE9]`} />
+                )}
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                {navCategories.map((cat) => {
-                    const subs = cat.sub_categories || cat.subCategories || [];
-                    const icon = ICON_MAP[cat.slug] || 'fa-layer-group';
+            <div className="w-full max-w-[112px] md:max-w-[132px] min-h-[38px] flex items-start justify-center">
+                <h3 className="font-bold text-[13px] md:text-[14px] text-[#092f36] group-hover:text-[#1d9ed8] leading-[1.25] capitalize line-clamp-2 transition-colors">
+                    {cat.name}
+                </h3>
+            </div>
+        </Link>
+    );
+}
 
-                    return (
-                        <Link
-                            key={cat.id}
-                            href={`/marketplace/${cat.slug}`}
-                            className="group rounded-2xl bg-white border border-gray-200 p-5 shadow-xs hover:shadow-md hover:border-black transition-all flex flex-col justify-between gap-3"
-                        >
-                            <div className="flex items-start justify-between gap-3">
-                                <div className="flex items-center gap-3">
-                                    <span className="h-11 w-11 rounded-xl bg-gray-900 text-white flex items-center justify-center text-base group-hover:bg-blue-600 transition-colors">
-                                        <i className={`fa-solid ${icon}`}></i>
-                                    </span>
-                                    <div>
-                                        <h3 className="font-bold text-base text-gray-900">{cat.name}</h3>
-                                        <span className="text-xs text-gray-500">
-                                            {subs.length} subcategories
-                                        </span>
-                                    </div>
-                                </div>
-                                <i className="fa-solid fa-arrow-right text-xs text-gray-400 group-hover:text-black group-hover:translate-x-0.5 transition-all mt-1"></i>
-                            </div>
+export default function BrowseCategoriesSlider() {
+    const { navCategories = [] } = usePage().props;
+    const displayCategories = navCategories.slice(0, 3);
 
-                            {subs.length > 0 && (
-                                <div className="flex flex-wrap gap-1.5 pt-2 border-t border-gray-100">
-                                    {subs.slice(0, 4).map((sub) => (
-                                        <span
-                                            key={sub.id}
-                                            className="rounded-lg bg-gray-50 border border-gray-200 px-2 py-0.5 text-[11px] font-medium text-gray-600"
-                                        >
-                                            {sub.name}
-                                        </span>
-                                    ))}
-                                    {subs.length > 4 && (
-                                        <span className="rounded-lg bg-blue-50 px-2 py-0.5 text-[11px] font-semibold text-blue-700">
-                                            +{subs.length - 4} more
-                                        </span>
-                                    )}
-                                </div>
-                            )}
-                        </Link>
-                    );
-                })}
+    if (!displayCategories.length) return null;
+
+    return (
+        <section id="browse-categories" className="bg-[#F7F8F9] py-5 sm:py-6">
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div className="flex items-center justify-between gap-3 mb-5">
+                    <h2 className="text-xl sm:text-[26px] font-extrabold text-[#1D2433] tracking-tight">
+                        Categories
+                    </h2>
+
+                    <Link
+                        href={route('marketplace.index')}
+                        className="shrink-0 inline-flex items-center justify-center rounded-xl bg-white border border-gray-200/80 px-4 py-2 text-xs sm:text-sm font-bold text-[#1D2433] shadow-xs hover:border-[#43ACE9]/50 hover:text-[#1d9ed8] transition-all"
+                    >
+                        View All
+                    </Link>
+                </div>
+
+                <div className="flex items-start justify-start sm:justify-start gap-4 sm:gap-7 md:gap-9 overflow-x-auto pb-1">
+                    {displayCategories.map((cat) => (
+                        <CategoryBox key={cat.id} cat={cat} />
+                    ))}
+                </div>
             </div>
         </section>
     );

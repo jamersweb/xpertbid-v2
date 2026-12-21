@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import AdminLayout from '@/Layouts/AdminLayout';
 import ConfirmModal from '@/Components/ConfirmModal';
+import AdminPagination from '@/Components/Admin/AdminPagination';
 import { Link, router } from '@inertiajs/react';
 
 export default function AdminListingsIndex({ listings, filters = {}, isApprovalsPage = false }) {
@@ -273,6 +274,7 @@ export default function AdminListingsIndex({ listings, filters = {}, isApprovals
                             </tbody>
                         </table>
                     </div>
+                    <AdminPagination paginator={listings} />
                 </div>
             </div>
 

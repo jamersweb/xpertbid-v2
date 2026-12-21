@@ -259,9 +259,14 @@ class ListingController extends Controller
         return back()->with('success', 'Featured status updated.');
     }
 
-    public function destroy(Listing $listing): RedirectResponse
+    public function destroy(Request $request, Listing $listing): RedirectResponse
     {
         $listing->delete();
+
+        $previousPath = parse_url(url()->previous(), PHP_URL_PATH) ?? '';
+        if (in_array(rtrim($previousPath, '/'), ['/admin/listings', '/admin/listings/approvals'], true)) {
+            return back()->with('success', 'Listing deleted.');
+        }
 
         return redirect()->route('admin.listings.index')->with('success', 'Listing deleted.');
     }

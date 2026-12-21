@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Head, Link, router } from '@inertiajs/react';
 import AdminLayout from '@/Layouts/AdminLayout';
+import AdminPagination from '@/Components/Admin/AdminPagination';
 
 export default function Index({ logs, filters = {} }) {
     const [search, setSearch] = useState(filters.search || '');
@@ -104,6 +105,7 @@ export default function Index({ logs, filters = {} }) {
                         </tbody>
                     </table>
                 </div>
+                <AdminPagination paginator={logs} />
             </div>
         </AdminLayout>
     );

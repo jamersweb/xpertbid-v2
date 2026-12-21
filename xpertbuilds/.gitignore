@@ -18,6 +18,15 @@
 /public/fonts-manifest.dev.json
 /public/hot
 /public/storage
+/public/assets/images/listings/
+/public/assets/images/listing_images/
+/public/assets/images/buyer_requests/
+/public/assets/images/blogs/
+/public/assets/images/chat/
+/public/assets/images/profile/
+/public/assets/images/category_images/
+/public/assets/images/seeded-products/
+/public/assets/images/seeded-blogs/
 /storage/*.key
 /storage/pail
 /vendor

@@ -335,7 +335,7 @@ export default function Header({ onSearchFocus }) {
                                 <button
                                     type="button"
                                     onClick={openRegister}
-                                    className="rounded-lg border border-sky-400 bg-white px-5 py-2.5 text-sm sm:text-[15px] font-semibold text-sky-500 hover:bg-sky-50 transition-colors"
+                                    className="rounded-lg border border-sky-400 bg-sky-400 px-5 py-2.5 text-sm sm:text-[15px] font-semibold text-white hover:bg-sky-500 hover:border-sky-500 transition-colors"
                                 >
                                     Sign Up
                                 </button>

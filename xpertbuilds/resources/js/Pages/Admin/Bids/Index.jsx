@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import AdminLayout from '@/Layouts/AdminLayout';
 import ConfirmModal from '@/Components/ConfirmModal';
+import AdminPagination from '@/Components/Admin/AdminPagination';
 import { Link, router, useForm, usePage } from '@inertiajs/react';
 import { Dialog, DialogPanel, DialogTitle } from '@headlessui/react';
 
@@ -234,6 +235,7 @@ export default function AdminBidsIndex({ bids, auctions = [], users = [], filter
                             </tbody>
                         </table>
                     </div>
+                    <AdminPagination paginator={bids} />
                 </div>
             </div>
 

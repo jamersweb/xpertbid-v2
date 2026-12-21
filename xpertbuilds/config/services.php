@@ -41,4 +41,9 @@ return [
         'base_url' => env('MSG_PK_BASE_URL', 'https://msgpk.com/api/send.php'),
     ],
 
+    'xpertbid_export' => [
+        'url' => env('XPERTBID_EXPORT_URL', 'https://xpertbid.com/api/export/xpertbuilds-listings'),
+        'token' => env('XPERTBUILDS_EXPORT_TOKEN', 'xblist'),
+    ],
+
 ];
