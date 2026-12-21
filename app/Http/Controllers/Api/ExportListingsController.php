@@ -56,7 +56,7 @@ class ExportListingsController extends Controller
 
         $listings = $query
             ->with([
-                'user:id,name,email,phone,profile_pic,role,is_verified,verification_type,email_verified_at',
+                'user:id,name,email,phone,profile_pic,role,email_verified_at',
                 'category:id,name,slug',
                 'subCategory:id,name,slug',
                 'childCategory:id,name,slug',
@@ -140,8 +140,8 @@ class ExportListingsController extends Controller
                     'phone' => $seller->phone,
                     'profile_pic' => $seller->profile_pic,
                     'role' => $seller->role,
-                    'is_verified' => (bool) ($seller->is_verified ?? false),
-                    'verification_type' => $seller->verification_type,
+                    'is_verified' => false,
+                    'verification_type' => null,
                     'email_verified_at' => $seller->email_verified_at?->toIso8601String(),
                 ] : null,
 
