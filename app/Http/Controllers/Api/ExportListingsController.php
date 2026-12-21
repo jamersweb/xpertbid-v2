@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Listing;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Schema;
 
 class ExportListingsController extends Controller
 {
@@ -43,12 +44,17 @@ class ExportListingsController extends Controller
             ], 422);
         }
 
-        $listings = Listing::query()
+        $query = Listing::query()
             ->where('status', 'active')
-            ->where(function ($q) {
+            ->whereIn('category_id', $categoryIds);
+
+        if (Schema::hasColumn('listings', 'is_draft')) {
+            $query->where(function ($q) {
                 $q->whereNull('is_draft')->orWhere('is_draft', false);
-            })
-            ->whereIn('category_id', $categoryIds)
+            });
+        }
+
+        $listings = $query
             ->with([
                 'user:id,name,email,phone,profile_pic,role,is_verified,verification_type,email_verified_at',
                 'category:id,name,slug',
