@@ -13,6 +13,7 @@ const LoginModal = ({ isOpen, onClose, onSwitchToRegister }) => {
        const [resendTimer, setResendTimer] = useState(60);
        const [isResendDisabled, setIsResendDisabled] = useState(true);
        const [showPassword, setShowPassword] = useState(false);
+       const [lockoutSeconds, setLockoutSeconds] = useState(0);
 
        // Reset state when modal opens
        useEffect(() => {
@@ -22,6 +23,23 @@ const LoginModal = ({ isOpen, onClose, onSwitchToRegister }) => {
                      setShowPassword(false);
               }
        }, [isOpen]);
+
+       useEffect(() => {
+              if (lockoutSeconds <= 0) return;
+              const timer = setInterval(() => {
+                     setLockoutSeconds((prev) => (prev <= 1 ? 0 : prev - 1));
+              }, 1000);
+              return () => clearInterval(timer);
+       }, [lockoutSeconds]);
+
+       const applyLoginError = (msg, fallback) => {
+              const text = msg || fallback;
+              const match = String(text).match(/in\s+(\d+)\s+seconds/i);
+              if (match) {
+                     setLockoutSeconds(parseInt(match[1], 10));
+              }
+              setErrorMessage(text);
+       };
 
        const { data: emailData, setData: setEmailData, post: postEmail, processing: emailProcessing, errors: emailErrors } = useForm({
               email: "",
@@ -172,13 +190,14 @@ const LoginModal = ({ isOpen, onClose, onSwitchToRegister }) => {
 
        const handleEmailLogin = (e) => {
               e.preventDefault();
+              if (lockoutSeconds > 0) return;
               setErrorMessage("");
               postEmail(route('login'), {
                      onSuccess: () => {
                             onClose();
                      },
                      onError: (err) => {
-                            setErrorMessage(err.email || t('auth.invalid_credentials'));
+                            applyLoginError(err.email, t('auth.invalid_credentials'));
                      }
               });
        };
@@ -194,6 +213,7 @@ const LoginModal = ({ isOpen, onClose, onSwitchToRegister }) => {
 
        const handlePhoneLogin = (e) => {
               e.preventDefault();
+              if (lockoutSeconds > 0) return;
               if (!validatePhoneNumber(phoneData.phone)) {
                      setErrorMessage(t('auth.invalid_phone'));
                      return;
@@ -215,11 +235,7 @@ const LoginModal = ({ isOpen, onClose, onSwitchToRegister }) => {
                             onClose();
                      },
                      onError: (err) => {
-                            // If login fails, maybe user is unverified? 
-                            // Current backend LoginRequest throws 'auth.failed' generic error.
-                            // Ideally we checks if verified.
-                            // For now, just show error.
-                            setErrorMessage(err.email || t('auth.invalid_credentials_forgot'));
+                            applyLoginError(err.email, t('auth.invalid_credentials_forgot'));
                      }
               });
        };
@@ -395,12 +411,18 @@ const LoginModal = ({ isOpen, onClose, onSwitchToRegister }) => {
                                                  </button>
                                           </div>
 
-                                          {errorMessage && <div className="alert alert-danger py-2 small mb-3">{errorMessage}</div>}
+                                          {(errorMessage || lockoutSeconds > 0) && (
+                                                 <div className="alert alert-danger py-2 small mb-3">
+                                                        {lockoutSeconds > 0
+                                                               ? `Too many login attempts. Please try again in ${lockoutSeconds} seconds.`
+                                                               : errorMessage}
+                                                 </div>
+                                          )}
 
                                           <p className="mt-2 mb-4 text-muted small">{t('auth.login_phone_hint')}</p>
 
-                                          <button className="form-button-1" onClick={handlePhoneLogin}>
-                                                 {t('Login')}
+                                          <button className="form-button-1" onClick={handlePhoneLogin} disabled={lockoutSeconds > 0}>
+                                                 {lockoutSeconds > 0 ? `Try again in ${lockoutSeconds}s` : t('Login')}
                                           </button>
                                    </div>
                             )}
@@ -537,10 +559,20 @@ const LoginModal = ({ isOpen, onClose, onSwitchToRegister }) => {
                                                                </button>
                                                         </div>
 
-                                                 {errorMessage && <div className="alert alert-danger py-2 small mb-3">{errorMessage}</div>}
+                                                 {(errorMessage || lockoutSeconds > 0) && (
+                                                        <div className="alert alert-danger py-2 small mb-3">
+                                                               {lockoutSeconds > 0
+                                                                      ? `Too many login attempts. Please try again in ${lockoutSeconds} seconds.`
+                                                                      : errorMessage}
+                                                        </div>
+                                                 )}
 
-                                                 <button className="form-button-1" disabled={emailProcessing}>
-                                                        {emailProcessing ? t('auth.logging_in') : t('auth.continue')}
+                                                 <button className="form-button-1" disabled={emailProcessing || lockoutSeconds > 0}>
+                                                        {lockoutSeconds > 0
+                                                               ? `Try again in ${lockoutSeconds}s`
+                                                               : emailProcessing
+                                                                      ? t('auth.logging_in')
+                                                                      : t('auth.continue')}
                                                  </button>
                                           </form>
                                    </div>

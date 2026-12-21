@@ -74,3 +74,20 @@ Route::prefix('v1')->group(function () {
     Route::get('/locations/states/{countryId}', [LocationController::class, 'states']);
     Route::get('/locations/cities/{stateId}', [LocationController::class, 'cities']);
 });
+
+// Server-to-server HMAC-signed SSO endpoints for satellite Laravel apps (xpertbuilds)
+Route::prefix('sso')->group(function () {
+    Route::post('/token', [\App\Http\Controllers\Auth\SsoController::class, 'token']);
+    Route::post('/in-app/login', [\App\Http\Controllers\Auth\SsoController::class, 'inAppLogin']);
+    Route::post('/in-app/register', [\App\Http\Controllers\Auth\SsoController::class, 'inAppRegister']);
+    Route::post('/in-app/send-otp', [\App\Http\Controllers\Auth\SsoController::class, 'inAppSendOtp']);
+    Route::post('/in-app/verify-otp', [\App\Http\Controllers\Auth\SsoController::class, 'inAppVerifyOtp']);
+    Route::post('/in-app/forgot-password', [\App\Http\Controllers\Auth\SsoController::class, 'inAppForgotPassword']);
+    Route::post('/in-app/verify-email', [\App\Http\Controllers\Auth\SsoController::class, 'inAppVerifyEmail']);
+    Route::post('/in-app/resend-email-code', [\App\Http\Controllers\Auth\SsoController::class, 'inAppResendEmailCode']);
+    Route::post('/in-app/verify-phone', [\App\Http\Controllers\Auth\SsoController::class, 'inAppVerifyPhone']);
+    Route::post('/in-app/resend-phone-otp', [\App\Http\Controllers\Auth\SsoController::class, 'inAppResendPhoneOtp']);
+});
+
+// Secured export endpoint for XpertBuilds seeder
+Route::get('/export/xpertbuilds-listings', [\App\Http\Controllers\Api\ExportListingsController::class, 'index']);

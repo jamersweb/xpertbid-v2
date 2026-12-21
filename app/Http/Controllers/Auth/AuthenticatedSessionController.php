@@ -121,6 +121,11 @@ class AuthenticatedSessionController extends Controller
         }
 
         // Fallback: if no permissions match, redirect to dashboard (will show 403 if no access)
+        if ($request->session()->has('sso_authorize')) {
+            $ssoParams = $request->session()->pull('sso_authorize');
+            return redirect()->route('sso.authorize', $ssoParams);
+        }
+
         return redirect()->intended(route('dashboard', absolute: false));
     }
 
@@ -145,6 +150,7 @@ class AuthenticatedSessionController extends Controller
         $user = Auth::user();
         if ($user) {
             $user->tokens()->delete();
+            app(\App\Services\SsoWebhookService::class)->dispatchUserLoggedOut($user->id);
         }
 
         Auth::guard('web')->logout();

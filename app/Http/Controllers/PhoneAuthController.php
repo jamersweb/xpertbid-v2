@@ -83,6 +83,13 @@ class PhoneAuthController extends Controller
             Cache::put('otp_' . $digits, $otp, now()->addMinutes(5));
         }
 
+        if (config('app.is_on_local')) {
+            return response()->json([
+                'message' => 'OTP generated (local mode).',
+                'debug_otp' => (string) $otp,
+            ]);
+        }
+
         // Msgpk type: 0 for SMS, 2 for WhatsApp. Default to WhatsApp for forgot_password if unspecified
         $otpType = $request->otp_type ?? ($request->type === 'forgot_password' ? 'whatsapp' : 'sms');
         $msgType = ($otpType === 'whatsapp') ? 2 : 0;

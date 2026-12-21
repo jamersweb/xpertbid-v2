@@ -8,7 +8,7 @@ use App\Models\User;
 
 class EmailVerificationCodeSender
 {
-    public static function send(User $user): void
+    public static function send(User $user): ?string
     {
         $code = (string) random_int(100000, 999999);
 
@@ -20,11 +20,17 @@ class EmailVerificationCodeSender
             ]
         );
 
+        if (config('app.is_on_local')) {
+            return $code;
+        }
+
         try {
             LoggedMail::to($user->email)->send(new VerificationCodeMail($code));
         } catch (\Throwable $e) {
             $verification->delete();
             throw $e;
         }
+
+        return null;
     }
 }

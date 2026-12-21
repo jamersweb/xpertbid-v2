@@ -71,6 +71,16 @@ Route::options('auth/satellite-logout', [App\Http\Controllers\Auth\SatelliteToke
 Route::post('auth/satellite-logout', [App\Http\Controllers\Auth\SatelliteTokenController::class, 'logout'])
     ->name('auth.satellite.logout');
 
+// Cross-domain OAuth2/PKCE SSO endpoints (xpertbuilds.com, etc.)
+Route::get('sso/authorize', [App\Http\Controllers\Auth\SsoController::class, 'authorizeClient'])
+    ->name('sso.authorize');
+Route::options('sso/session-status', [App\Http\Controllers\Auth\SsoController::class, 'sessionStatusOptions'])
+    ->name('sso.session-status.options');
+Route::get('sso/session-status', [App\Http\Controllers\Auth\SsoController::class, 'sessionStatus'])
+    ->name('sso.session-status');
+Route::get('sso/logout', [App\Http\Controllers\Auth\SsoController::class, 'logout'])
+    ->name('sso.logout');
+
 Route::middleware('auth')->group(function () {
     Route::get('verify-email', EmailVerificationPromptController::class)
         ->name('verification.notice');

@@ -38,6 +38,14 @@ public function sendVerificationCode(Request $request)
         return response()->json(['message' => 'Failed to save verification code.'], 422);
     }
 
+    if (config('app.is_on_local')) {
+        return response()->json([
+            'message' => 'Verification code generated (local mode).',
+            'success' => true,
+            'debug_verification_code' => (string) $code,
+        ], 200);
+    }
+
     // Send the code via email & check if mail send succeeded
     try {
         Mail::to($request->email)->send(new VerificationCodeMail($code));

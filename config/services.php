@@ -69,4 +69,8 @@ return [
         'base_url' => env('MSG_PK_BASE_URL', 'https://msgpk.com/api/send.php'),
     ],
 
+    'xpertbuilds_export' => [
+        'token' => env('XPERTBUILDS_EXPORT_TOKEN'),
+    ],
+
 ];

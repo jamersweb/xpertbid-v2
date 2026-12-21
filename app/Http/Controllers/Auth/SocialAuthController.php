@@ -43,10 +43,22 @@ class SocialAuthController extends Controller
     public function redirectToGoogle()
     {
         $request = request();
-        session([
+        $sessionData = [
             'signup_source' => $this->resolveSignupSource($request),
             'oauth_return_to' => $this->resolveReturnTo($request),
-        ]);
+        ];
+
+        if ($request->filled('sso_client') && $request->filled('redirect_uri') && $request->filled('state') && $request->filled('code_challenge')) {
+            $sessionData['sso_authorize'] = [
+                'client_id' => (string) $request->query('sso_client'),
+                'redirect_uri' => (string) $request->query('redirect_uri'),
+                'state' => (string) $request->query('state'),
+                'code_challenge' => (string) $request->query('code_challenge'),
+                'code_challenge_method' => (string) $request->query('code_challenge_method', 'S256'),
+            ];
+        }
+
+        session($sessionData);
 
         return Socialite::driver('google')
             ->redirectUrl($this->googleRedirectUri())
@@ -114,8 +126,13 @@ class SocialAuthController extends Controller
             $this->ensureEmailVerified($user);
             Auth::login($user);
 
+            $ssoAuthorize = session('sso_authorize');
             $returnTo = session('oauth_return_to');
-            session()->forget(['signup_source', 'oauth_return_to']);
+            session()->forget(['signup_source', 'oauth_return_to', 'sso_authorize']);
+
+            if (is_array($ssoAuthorize) && ! empty($ssoAuthorize['redirect_uri'])) {
+                return redirect()->route('sso.authorize', $ssoAuthorize);
+            }
 
             if ($returnTo) {
                 $plain = $user->createToken('property_web')->plainTextToken;

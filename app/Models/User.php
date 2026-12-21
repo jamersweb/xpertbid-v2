@@ -120,7 +120,7 @@ class User extends Authenticatable implements MustVerifyEmail
             ]);
         });
 
-        // Sync updates to CustomerOutreach
+        // Sync updates to CustomerOutreach and SSO clients
         static::updated(function ($user) {
             if ($user->customerOutreach) {
                 $user->customerOutreach->update([
@@ -128,6 +128,10 @@ class User extends Authenticatable implements MustVerifyEmail
                     'email' => $user->email,
                     'phone' => $user->phone,
                 ]);
+            }
+
+            if (! app()->runningInConsole() && $user->wasChanged(['name', 'email', 'phone', 'profile_pic', 'role', 'email_verified_at'])) {
+                app(\App\Services\SsoWebhookService::class)->dispatchUserUpdated($user);
             }
         });
 
